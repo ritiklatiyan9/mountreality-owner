@@ -15,6 +15,7 @@ const PAGE_TITLES = {
   '/': 'Dashboard',
   '/companies': 'Companies',
   '/register': 'Register Company',
+  '/plans': 'Plans',
   '/analytics': 'Analytics',
   '/document-imprest': 'Document Imprest',
 };

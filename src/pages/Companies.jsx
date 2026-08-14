@@ -128,7 +128,9 @@ const Companies = () => {
                         <Link to={`/companies/${org.id}`} className="font-medium hover:text-primary hover:underline underline-offset-2">
                           {org.name}
                         </Link>
-                        <p className="text-xs text-muted-foreground">Joined {formatDate(org.created_at)}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {org.subdomain ? `${org.subdomain}.mountreality.com · ` : ''}Joined {formatDate(org.created_at)}
+                        </p>
                       </TableCell>
                       <TableCell>
                         <p className="text-sm">{org.super_admin_name || '—'}</p>

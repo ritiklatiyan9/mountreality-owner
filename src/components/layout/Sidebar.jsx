@@ -1,12 +1,13 @@
 import { NavLink } from 'react-router-dom';
 import { useEffect, useRef } from 'react';
-import { LayoutDashboard, Building2, UserPlus, BarChart3, Crown, FileText } from 'lucide-react';
+import { LayoutDashboard, Building2, UserPlus, BarChart3, Crown, FileText, Tag } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/companies', label: 'Companies', icon: Building2 },
   { to: '/register', label: 'Register Company', icon: UserPlus },
+  { to: '/plans', label: 'Plans', icon: Tag },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/document-imprest', label: 'Document Imprest', icon: FileText },
 ];
@@ -44,7 +45,7 @@ const SidebarContent = ({ onNavigate, width = 256 }) => {
   return (
   <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
     <div className="flex items-center gap-2.5 px-5 py-5">
-      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-violet-500 shadow-lg shadow-primary/30">
+      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-blue-500 shadow-lg shadow-primary/30">
         <Crown className="h-5 w-5 text-white" />
       </div>
       <div className={cn('leading-tight', compact && 'sr-only')}>

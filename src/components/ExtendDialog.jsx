@@ -18,6 +18,7 @@ const QUICK_DAYS = [7, 30, 90, 365];
 const ExtendDialog = ({ org, onClose, onDone }) => {
   const [days, setDays] = useState('30');
   const [planId, setPlanId] = useState(org.plan_id ? String(org.plan_id) : '');
+  const [reason, setReason] = useState('');
   const [plans, setPlans] = useState([]);
   const [busy, setBusy] = useState(false);
 
@@ -28,9 +29,10 @@ const ExtendDialog = ({ org, onClose, onDone }) => {
   const submit = async () => {
     const n = parseInt(days, 10);
     if (!Number.isInteger(n) || n <= 0) { toast.error('Enter a valid number of days'); return; }
+    if (reason.trim().length < 5) { toast.error('Add a short reason for this manual grant'); return; }
     setBusy(true);
     try {
-      const body = { days: n };
+      const body = { days: n, reason: reason.trim() };
       if (planId) body.plan_id = parseInt(planId, 10);
       const data = await api.post(`/owner/organizations/${org.id}/extend`, body);
       toast.success(data.message);
@@ -79,6 +81,18 @@ const ExtendDialog = ({ org, onClose, onDone }) => {
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="extension-reason">Reason for manual grant</Label>
+            <Input
+              id="extension-reason"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="e.g. Offline payment received"
+              disabled={busy}
+            />
+            <p className="text-xs text-muted-foreground">This is recorded in the owner audit trail.</p>
           </div>
         </div>
 
