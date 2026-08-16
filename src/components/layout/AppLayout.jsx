@@ -10,12 +10,30 @@ import {
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { initials } from '@/lib/format';
+import GlobalSearch from '@/components/GlobalSearch';
 
 const PAGE_TITLES = {
   '/': 'Dashboard',
   '/companies': 'Companies',
   '/register': 'Register Company',
+  '/kyc': 'Onboarding & KYC',
   '/analytics': 'Analytics',
+  '/audit': 'Audit Logs',
+  '/team': 'Owner Team',
+  '/billing': 'Subscriptions & Billing',
+  '/plans': 'Plans & Pricing',
+  '/payments': 'Payments & Invoices',
+  '/usage': 'Usage & Entitlements',
+  '/support': 'Support & Tickets',
+  '/security': 'Security & Sessions',
+  '/settings': 'Platform Settings',
+  '/integrations': 'Integrations & Webhooks',
+  '/announcements': 'Announcements',
+  '/templates': 'Notification Templates',
+  '/flags': 'Feature Flags',
+  '/data': 'Data & Backups',
+  '/health': 'System Health',
+  '/reports': 'Analytics & Reports',
   '/document-imprest': 'Document Imprest',
 };
 
@@ -35,6 +53,9 @@ const clampWidth = (value) => Math.min(Math.max(value, SIDEBAR_MIN_WIDTH), SIDEB
 const loadSidebarWidth = () => {
   if (typeof window === 'undefined') return SIDEBAR_DEFAULT_WIDTH;
   const raw = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+  // Number(null) and Number('') are 0 — both finite — so an unset key would otherwise
+  // clamp to SIDEBAR_MIN_WIDTH and collapse the sidebar to icons on a first visit.
+  if (raw === null || raw.trim() === '') return SIDEBAR_DEFAULT_WIDTH;
   const parsed = Number(raw);
   return Number.isFinite(parsed) ? clampWidth(parsed) : SIDEBAR_DEFAULT_WIDTH;
 };
@@ -85,6 +106,7 @@ const AppLayout = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            <GlobalSearch />
             <Button variant="outline" size="sm" onClick={triggerRefresh} title="Refresh data">
               <RefreshCw className="h-4 w-4 sm:mr-2" />
               <span className="hidden sm:inline">Refresh</span>

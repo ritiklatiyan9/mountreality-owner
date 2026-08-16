@@ -1,13 +1,37 @@
 import { NavLink } from 'react-router-dom';
-import { useEffect, useRef } from 'react';
-import { LayoutDashboard, Building2, UserPlus, BarChart3, Crown, FileText } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { LayoutDashboard, Building2, UserPlus, BarChart3, Crown, FileText, BadgeCheck, ScrollText, Users, CreditCard, Layers, ReceiptText, Gauge, LifeBuoy, ShieldAlert, SlidersHorizontal, Plug, Megaphone, MailCheck, Flag, Database, Activity, FileBarChart } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/context/AuthContext';
+import { useRefreshSignal } from '@/hooks/useRefreshSignal';
+import { api } from '@/api/client';
 
+/**
+ * `permission` hides a destination the signed-in role cannot reach. This is a
+ * tidiness measure only — every route is enforced server-side (spec §11).
+ */
 const NAV = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/companies', label: 'Companies', icon: Building2 },
-  { to: '/register', label: 'Register Company', icon: UserPlus },
-  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true, permission: 'organisation.read' },
+  { to: '/companies', label: 'Companies', icon: Building2, permission: 'organisation.read' },
+  { to: '/register', label: 'Register Company', icon: UserPlus, permission: 'organisation.register' },
+  { to: '/kyc', label: 'Onboarding & KYC', icon: BadgeCheck, permission: 'kyc.read' },
+  { to: '/billing', label: 'Subscriptions & Billing', icon: CreditCard, permission: 'billing.read' },
+  { to: '/plans', label: 'Plans & Pricing', icon: Layers, permission: 'plan.read' },
+  { to: '/payments', label: 'Payments & Invoices', icon: ReceiptText, permission: 'invoice.read' },
+  { to: '/usage', label: 'Usage & Entitlements', icon: Gauge, permission: 'usage.read' },
+  { to: '/support', label: 'Support & Tickets', icon: LifeBuoy, permission: 'support.read' },
+  { to: '/security', label: 'Security & Sessions', icon: ShieldAlert, permission: 'security.read' },
+  { to: '/announcements', label: 'Announcements', icon: Megaphone, permission: 'notification.read' },
+  { to: '/templates', label: 'Notification Templates', icon: MailCheck, permission: 'notification.read' },
+  { to: '/integrations', label: 'Integrations & Webhooks', icon: Plug, permission: 'integration.read' },
+  { to: '/flags', label: 'Feature Flags', icon: Flag, permission: 'feature_flag.read' },
+  { to: '/health', label: 'System Health', icon: Activity, permission: 'system.read' },
+  { to: '/data', label: 'Data & Backups', icon: Database, permission: 'data.export' },
+  { to: '/settings', label: 'Platform Settings', icon: SlidersHorizontal, permission: 'settings.read' },
+  { to: '/analytics', label: 'Analytics', icon: BarChart3, permission: 'analytics.read' },
+  { to: '/reports', label: 'Reports', icon: FileBarChart, permission: 'analytics.read' },
+  { to: '/audit', label: 'Audit Logs', icon: ScrollText, permission: 'audit.read' },
+  { to: '/team', label: 'Owner Team', icon: Users, permission: 'staff.read' },
   { to: '/document-imprest', label: 'Document Imprest', icon: FileText },
 ];
 
@@ -18,6 +42,7 @@ const NavItem = ({
   end,
   onNavigate,
   compact = false,
+  attention = 0,
 }) => (
   <NavLink
     to={to}
@@ -32,18 +57,60 @@ const NavItem = ({
       )
     }
   >
-    <Icon className="h-4 w-4 shrink-0" />
+    <span className="relative shrink-0">
+      <Icon className="h-4 w-4" />
+      {/* Collapsed to icons, the number has nowhere to sit — a dot still says
+          "something here needs you", which is the whole job of the badge. */}
+      {attention > 0 && compact && (
+        <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-amber-400 ring-2 ring-sidebar" />
+      )}
+    </span>
     <span className={cn('truncate', compact && 'sr-only')}>{label}</span>
+    {attention > 0 && !compact && (
+      <span
+        className="ml-auto min-w-[20px] rounded-full bg-amber-400/90 px-1.5 py-0.5 text-center text-[11px] font-semibold tabular-nums text-amber-950"
+        title={`${attention} item${attention === 1 ? '' : 's'} need attention`}
+      >
+        {attention > 99 ? '99+' : attention}
+      </span>
+    )}
   </NavLink>
 );
 
 /** Shared sidebar content — used inline on desktop and inside a Sheet on mobile. */
 const SidebarContent = ({ onNavigate, width = 256 }) => {
   const compact = width <= 150;
+  const { can, permissions } = useAuth();
+  const [attention, setAttention] = useState({});
+
+  // Counts of things that are wrong or due (spec §03). A failure here is swallowed on
+  // purpose: badges are additive, and the sidebar must still render if the counts
+  // cannot be fetched.
+  const loadAttention = useCallback(async () => {
+    try {
+      setAttention(await api.get('/owner/attention'));
+    } catch { /* absence of badges is not an error worth showing */ }
+  }, []);
+
+  // Polled slowly: the server caches for 60s, so asking more often would return the same
+  // numbers at the cost of a request per tick.
+  useEffect(() => {
+    loadAttention();
+    const timer = setInterval(loadAttention, 60_000);
+    return () => clearInterval(timer);
+  }, [loadAttention]);
+
+  useRefreshSignal(loadAttention);
+
+  // Before the permission list resolves, show everything rather than flashing an
+  // empty sidebar; the server rejects anything the role may not reach anyway.
+  const visible = permissions.length === 0
+    ? NAV
+    : NAV.filter((item) => !item.permission || can(item.permission));
 
   return (
   <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
-    <div className="flex items-center gap-2.5 px-5 py-5">
+    <div className="flex shrink-0 items-center gap-2.5 px-5 py-5">
       <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-violet-500 shadow-lg shadow-primary/30">
         <Crown className="h-5 w-5 text-white" />
       </div>
@@ -53,13 +120,18 @@ const SidebarContent = ({ onNavigate, width = 256 }) => {
       </div>
     </div>
 
-    <nav className="flex-1 space-y-1 px-3">
-      {NAV.map((item) => (
-        <NavItem key={item.to} {...item} compact={compact} onNavigate={onNavigate} />
+    {/* min-h-0 is what makes flex-1 able to SHRINK. Without it a flex child refuses to
+        go below its content height, so 22 nav items (964px) overflowed a 700px sidebar,
+        spilled out of the dark panel onto the page, and stretched the document tall
+        enough to give every page a phantom scrollbar. */}
+    <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-2 [scrollbar-width:thin]">
+      {visible.map((item) => (
+        <NavItem key={item.to} {...item} compact={compact} onNavigate={onNavigate}
+          attention={attention[item.to] || 0} />
       ))}
     </nav>
 
-    <div className="border-t border-sidebar-border px-5 py-4">
+    <div className="shrink-0 border-t border-sidebar-border px-5 py-4">
       <p className={cn('text-[11px] text-sidebar-muted', compact && 'sr-only')}>Platform administration</p>
       <p className={cn('text-[11px] text-sidebar-muted/70', compact && 'sr-only')}>v1.0</p>
     </div>

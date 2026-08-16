@@ -9,7 +9,8 @@ export const StatCard = ({ icon: Icon, label, value, hint, tone = 'primary' }) =
           'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
           tone === 'primary' && 'bg-primary/10 text-primary',
           tone === 'success' && 'bg-success/10 text-success',
-          tone === 'warning' && 'bg-warning/10 text-warning'
+          tone === 'warning' && 'bg-warning/10 text-warning',
+          tone === 'danger' && 'bg-destructive/10 text-destructive'
         )}
       >
         <Icon className="h-5 w-5" />

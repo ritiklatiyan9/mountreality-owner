@@ -33,6 +33,7 @@
     "@tailwindcss/postcss": "^4.2.1",
     "@vitejs/plugin-react": "^5.1.1",
     "autoprefixer": "^10.4.20",
+    "playwright": "^1.49.1",
     "tailwindcss": "^4.2.1",
     "vite": "^7.3.1"
   }
